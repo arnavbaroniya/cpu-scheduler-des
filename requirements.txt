@@ -1,1 +1,1 @@
-matplotlib
+Python 3.10+ Standard Library Only*

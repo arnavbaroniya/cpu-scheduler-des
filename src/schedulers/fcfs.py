@@ -1,5 +1,4 @@
 from collections import deque
-from typing import Optional
 from src.models import Process
 from src.schedulers.base import BaseScheduler
 
@@ -10,7 +9,7 @@ class FCFSScheduler(BaseScheduler):
     def add_process(self, process) -> None:
         self.ready_queue.append(process)
 
-    def get_next_process(self) -> Optional[Process]:
+    def get_next_process(self) -> Process | None:
         if self.is_empty():
             return None
         return self.ready_queue.popleft()

@@ -1,10 +1,8 @@
 from collections import defaultdict
-from typing import Optional
 from src.models import Process
 
-
 def _fmt(t: float) -> str:
-    # drop trailing .0 and avoid -0 from float rounding
+    # drops trailing .0 and avoid -0 from float rounding
     t = 0.0 if abs(t) < 1e-9 else round(t, 2)
     return f"{t:g}"
 
@@ -63,7 +61,7 @@ class Visualizer:
                     print(f"  P{p.pid}: {spans}")
 
     @staticmethod
-    def mlfqASCII(slice_history: list[tuple[int, float, float, int]], boosts: Optional[list[float]] = None, show_intervals: bool = True) -> None:
+    def mlfqASCII(slice_history: list[tuple[int, float, float, int]], boosts: list[float] | None = None, show_intervals: bool = True) -> None:
         blocks = [(start, start + dur, f"P{pid}(Q{lvl})") for pid, start, dur, lvl in slice_history]
         gantt(blocks)
 

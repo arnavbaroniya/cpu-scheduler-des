@@ -1,20 +1,19 @@
 from src.models import Process
 from src.schedulers.base import BaseScheduler
 from collections import deque
-from typing import Optional
 
 class RoundRobinScheduler(BaseScheduler):
     def __init__(self, quantum : float = 2.0) -> None:
         if quantum <= 0:
-            raise ValueError("time quantum for Round Robin must be strictly positive.")
-        
+            raise ValueError("Time Quantum for Round Robin must be > 0.")
+
         self.quantum = quantum
         self.ready_queue : deque[Process] = deque()
 
     def add_process(self, process : Process) -> None:
         self.ready_queue.append(process)
 
-    def get_next_process(self) -> Optional[Process]:
+    def get_next_process(self) -> Process | None:
         if self.is_empty():
             return None
         return self.ready_queue.popleft()
@@ -22,7 +21,7 @@ class RoundRobinScheduler(BaseScheduler):
     def is_empty(self) -> bool:
         return (len(self.ready_queue) == 0)
 
-    def get_time_slice(self, process : Process) -> Optional[float]:
+    def get_time_slice(self, process : Process) -> float | None:
         return self.quantum
 
     @property

@@ -1,7 +1,6 @@
 from src.models import Process
 from src.schedulers.base import BaseScheduler
 import heapq
-from typing import Optional
 
 class SRTFScheduler(BaseScheduler):
     def __init__(self) -> None:
@@ -14,7 +13,7 @@ class SRTFScheduler(BaseScheduler):
     def add_process(self, process : Process) -> None:
         heapq.heappush(self.ready_heap, (process.rem_time, process.arr_time, process.pid, process))
 
-    def get_next_process(self) -> Optional[Process]:
+    def get_next_process(self) -> Process | None:
         if self.is_empty():
             return None
         _, _, _, process = heapq.heappop(self.ready_heap)
@@ -31,5 +30,3 @@ class SRTFScheduler(BaseScheduler):
         activeRemaining = running_process.rem_time - elapsed
 
         return new_process.rem_time < activeRemaining
-
-    

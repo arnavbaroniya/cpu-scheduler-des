@@ -1,6 +1,5 @@
 from collections import deque
 from dataclasses import dataclass
-from typing import Optional
 from src.models import Process
 from src.schedulers.base import BaseScheduler
 
@@ -12,7 +11,7 @@ class MlfqMetadata:
 
 
 class MlfqScheduler(BaseScheduler):
-    def __init__(self, levels: int = 3, quanta: Optional[list[float]] = None, allotments: Optional[list[float]] = None, boost_every: Optional[float] = 50.0) -> None:
+    def __init__(self, levels: int = 3, quanta: list[float] | None = None, allotments: list[float] | None = None, boost_every: float | None = 50.0) -> None:
         self.slice_history: list[tuple[int, float, float, int]] = []
         self.boosts: list[float] = []
 
@@ -41,7 +40,7 @@ class MlfqScheduler(BaseScheduler):
             raise ValueError("boost_every must be strictly positive or None.")
 
         self.levels: int = levels
-        self.boost_every: Optional[float] = float(boost_every) if boost_every is not None else None
+        self.boost_every: float | None = float(boost_every) if boost_every is not None else None
         self.queues: list[deque[Process]] = [deque() for _ in range(levels)]
         self.process_meta: dict[int, MlfqMetadata] = {}
 
@@ -55,7 +54,7 @@ class MlfqScheduler(BaseScheduler):
         meta = self.checkReg(process)
         self.queues[meta.currQueue].append(process)
 
-    def get_next_process(self) -> Optional[Process]:
+    def get_next_process(self) -> Process | None:
         # grabbing the front job from the highest non-empty queue
         for queue in self.queues:
             if queue:
@@ -72,7 +71,7 @@ class MlfqScheduler(BaseScheduler):
     def __len__(self) -> int:
         return sum(len(queue) for queue in self.queues)
 
-    def get_time_slice(self, process: Process) -> Optional[float]:
+    def get_time_slice(self, process: Process) -> float | None:
         # cap the run slice by whichever runs out first: tier quantum or allotment
         meta = self.checkReg(process)
         return min(self.quanta[meta.currQueue], meta.remAllotment)
@@ -99,7 +98,7 @@ class MlfqScheduler(BaseScheduler):
     def on_process_complete(self, process: Process) -> None:
         self.process_meta.pop(process.pid, None)
 
-    def get_boost_every(self) -> Optional[float]:
+    def get_boost_every(self) -> float | None:
         return self.boost_every
 
     def on_slice_end(self, process: Process, start_time: float, duration: float) -> None:
@@ -109,7 +108,7 @@ class MlfqScheduler(BaseScheduler):
         meta = self.checkReg(process)
         self.slice_history.append((process.pid, start_time, duration, meta.currQueue))
 
-    def boost_all(self, current_time: Optional[float] = None) -> None:
+    def boost_all(self, current_time: float | None = None) -> None:
         # move all active jobs back to Q0 and reset their allotments
         if current_time is not None and self.process_meta:
             self.boosts.append(current_time)

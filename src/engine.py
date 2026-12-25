@@ -1,25 +1,23 @@
 import heapq
-from typing import Optional
 from src.models import Event, EventType, Process, ProcessState
 from src.schedulers.base import BaseScheduler
-
 
 class SimulationEngine:
     def __init__(self, scheduler: BaseScheduler) -> None:
         self.scheduler: BaseScheduler = scheduler
         self.currTime: float = 0.0
         self.fel: list[Event] = []  # future event list
-        self._ecounter: int = 0
+        self.ecounter: int = 0
 
-        self.curr: Optional[Process] = None
+        self.curr: Process | None = None
         self.done: list[Process] = []
         self.busy_time: float = 0.0
 
     def _next_event_id(self) -> int:
-        self._ecounter += 1
-        return self._ecounter
+        self.ecounter += 1
+        return self.ecounter
 
-    def schedule_event(self, time: float, event_type: EventType, process: Optional[Process] = None) -> None:
+    def schedule_event(self, time: float, event_type: EventType, process: Process | None = None) -> None:
         gen = process.gen if process else 0
         event = Event(time=time, event_id=self._next_event_id(), event_type=event_type, process=process, gen=gen)
         heapq.heappush(self.fel, event)
@@ -39,7 +37,7 @@ class SimulationEngine:
             event = heapq.heappop(self.fel)
             self.currTime = event.time
 
-            # skip stale events invalidated by a preemption or boost
+            # skip invalid events
             if event.process and event.gen != event.process.gen:
                 continue
 
@@ -126,7 +124,7 @@ class SimulationEngine:
         if process.start_time is None:
             process.start_time = self.currTime
 
-        # run to completion if there's no slice limit or it fits inside the slice
+        # runs to completion if there's no slice limit or it fits inside the slice
         q = self.scheduler.get_time_slice(process)
         if q is None or q >= process.rem_time:
             self.schedule_event(time=self.currTime + process.rem_time, event_type=EventType.BURST_END, process=process)
