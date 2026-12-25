@@ -7,7 +7,7 @@ A discrete-event CPU scheduling simulator written in pure Python. It runs FCFS, 
 Needs Python 3.10+ (uses `match`/`case` and `| None` type syntax). No external packages.
 
 ```bash
-git clone [https://github.com/scrambleddEggs/cpu-scheduler-des.git](https://github.com/scrambleddEggs/cpu-scheduler-des.git)
+git clone https://github.com/scrambleddEggs/cpu-scheduler-des.git
 cd cpu-scheduler-des
 python3 benchmark.py
 ```
@@ -23,7 +23,7 @@ All the knobs are at the top of `benchmark.py`:
 
 ## Sample output
 
-Running `python3 benchmark.py` with the default dataset (`P1: 0/12`, `P2: 2/3`, `P3: 4/1`, `P4: 11/2`, RR quantum `2`, MLFQ quanta `[2, 4, 8]`, boost every `10`):
+Running `python3 benchmark.py` with the default dataset:
 
 ```text
 -------------------------------------------------------------------------------------------
@@ -93,8 +93,6 @@ Instead of ticking forward one unit at a time, `SimulationEngine` jumps between 
 
 ## Other workloads to try
 
-## Other workloads to try
-
 See [`SAMPLE_TESTS.md`](SAMPLE_TESTS.md) for copy-paste presets covering idle gaps, convoy effect, MLFQ starvation and boosts, simultaneous arrivals, and a 2-level MLFQ setup.
 
 ## Layout
@@ -117,6 +115,5 @@ src/
 ## Limitations
 
 - Single CPU only, with no context-switch overhead modeled between slices.
-- `IO_REQUEST`, `IO_COMPLETION`, and the I/O fields on `Process` are stubbed in `src/models.py`, but `src/engine.py` doesn't handle I/O bursts yet.
-- If two jobs arrive at the exact same timestamp and SRTF immediately preempts the first one, the first job still gets `start_time` stamped before it actually runs.
-- No CLI arguments or separate test suite yet; everything is driven through `benchmark.py`.
+- If 2 jobs arrive at the exact same timestamp and SRTF immediately preempts the first one, the first job still gets `start_time` stamped before it actually runs.
+- No CLI args or separate test suite yet, everything is driven through `benchmark.py`.
