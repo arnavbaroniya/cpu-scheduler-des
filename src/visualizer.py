@@ -56,7 +56,7 @@ class Visualizer:
         """Renders a chronological ASCII Gantt chart directly to the console."""
         all_slices: list[tuple[float, float, int]] = []
         for p in processes:
-            for start, dur in p.execution_intervals:
+            for start, dur in p.slices:
                 all_slices.append((start, start + dur, p.pid))
 
         all_slices.sort(key=lambda s: s[0])
@@ -100,17 +100,13 @@ class Visualizer:
 
         for p in sorted_procs:
             start = f"{p.start_time:.1f}" if p.start_time is not None else "N/A"
-            finish = f"{p.completion_time:.1f}" if p.completion_time is not None else "N/A"
-            wait = f"{p.waiting_time:.1f}" if p.waiting_time is not None else "N/A"
-            tat = f"{p.turnaround_time:.1f}" if p.turnaround_time is not None else "N/A"
-            rt = f"{p.response_time:.1f}" if p.response_time is not None else "N/A"
-            ntat = (
-                f"{p.normalized_turnaround_time:.2f}"
-                if p.normalized_turnaround_time is not None
-                else "N/A"
-            )
+            finish = f"{p.finishTime:.1f}" if p.finishTime is not None else "N/A"
+            wait = f"{p.wait_time:.1f}" if p.wait_time is not None else "N/A"
+            tat = f"{p.tat:.1f}" if p.tat is not None else "N/A"
+            rt = f"{p.rt:.1f}" if p.rt is not None else "N/A"
+            ntat = f"{p.ntat:.2f}" if p.ntat is not None else "N/A"
             print(
-                f"{p.pid:<5} | {p.arrival_time:<8.1f} | {p.burst_time:<6.1f} | "
+                f"{p.pid:<5} | {p.arr_time:<8.1f} | {p.burst:<6.1f} | "
                 f"{start:<6} | {finish:<7} | {wait:<6} | {tat:<6} | {rt:<6} | {ntat:<6}"
             )
         print(divider + "\n")
@@ -127,14 +123,14 @@ class Visualizer:
         all_intervals = sorted(
             (start, start + dur)
             for p in processes
-            for start, dur in p.execution_intervals
+            for start, dur in p.slices
         )
         if not all_intervals:
             print("Visualizer: No execution intervals to plot.")
             return
 
         sorted_procs = sorted(processes, key=lambda p: p.pid, reverse=True)
-        palette = ["#2563EB", "#B45309", "#047857", "#DC2626", "#7C3AED", "#0F766E"]
+        palette = ["tab:blue", "tab:orange", "tab:green", "tab:red", "tab:purple", "tab:cyan"]
         y_ticks = [idx * 10 + 4 for idx in range(len(sorted_procs))]
         y_labels = [f"P{p.pid}" for p in sorted_procs]
         max_time = max(end for _, end in all_intervals)
@@ -168,7 +164,7 @@ class Visualizer:
             y_pos = idx * 10
             color = palette[p.pid % len(palette)]
 
-            for start, dur in p.execution_intervals:
+            for start, dur in p.slices:
                 ax.broken_barh(
                     [(start, dur)],
                     (y_pos, 8),
@@ -207,7 +203,7 @@ class Visualizer:
     @staticmethod
     def print_mlfq_ascii_gantt(
         slice_history: list[tuple[int, float, float, int]],
-        boost_times: Optional[list[float]] = None,
+        boosts: Optional[list[float]] = None,
     ) -> None:
         """Prints a chronological ASCII Gantt chart annotated with MLFQ queue tiers."""
         ordered = sorted(
@@ -237,16 +233,16 @@ class Visualizer:
         print("Timeline (MLFQ ASCII):")
         print(bar)
         print(timeline)
-        if boost_times:
-            formatted = ", ".join(f"t={bt:.1f}" for bt in boost_times)
+        if boosts:
+            formatted = ", ".join(f"t={bt:.1f}" for bt in boosts)
             print(f"Priority boosts at: {formatted}")
 
     @classmethod
     def plot_mlfq_gantt_chart(
         cls,
         slice_history: list[tuple[int, float, float, int]],
-        boost_times: Optional[list[float]] = None,
-        num_queues: Optional[int] = None,
+        boosts: Optional[list[float]] = None,
+        levels: Optional[int] = None,
         title: str = "MLFQ CPU Scheduling Timeline",
         save_path: Optional[str] = None,
         show_plot: bool = True,
@@ -262,12 +258,12 @@ class Visualizer:
         y_ticks = [idx * 10 + 4 for idx in range(len(pids))]
         y_labels = [f"P{pid}" for pid in pids]
 
-        tier_colors = ["#2563EB", "#B45309", "#DC2626", "#7C3AED", "#0F766E"]
+        tier_colors = ["tab:blue", "tab:orange", "tab:red", "tab:purple", "tab:cyan"]
         max_time = max(start + dur for _, start, dur, _ in ordered)
         seen_tiers = sorted({tier for _, _, _, tier in ordered})
         legend_tiers = (
-            list(range(num_queues))
-            if num_queues is not None
+            list(range(levels))
+            if levels is not None
             else list(range(max(seen_tiers) + 1))
         )
 
@@ -330,16 +326,16 @@ class Visualizer:
                     zorder=3,
                 )
 
-        valid_boosts = [bt for bt in (boost_times or []) if 0.0 <= bt <= max_time + 1e-9]
+        valid_boosts = [bt for bt in (boosts or []) if 0.0 <= bt <= max_time + 1e-9]
         for bt in valid_boosts:
-            ax.axvline(bt, color="#1F2937", linestyle="--", linewidth=1.6, zorder=4)
+            ax.axvline(bt, color="black", linestyle="--", linewidth=1.6, zorder=4)
             ax.text(
                 bt,
                 len(pids) * 10 + 0.5,
                 f"Boost\nt={bt:.1f}",
                 ha="center",
                 va="bottom",
-                color="#1F2937",
+                color="black",
                 fontsize=8,
                 fontweight="bold",
                 zorder=5,
@@ -351,7 +347,7 @@ class Visualizer:
         ]
         if valid_boosts:
             handles.append(
-                Line2D([0], [0], color="#1F2937", linestyle="--", linewidth=1.6, label="Priority Boost")
+                Line2D([0], [0], color="black", linestyle="--", linewidth=1.6, label="Priority Boost")
             )
 
         top_pad = 10 if valid_boosts else 4
@@ -391,7 +387,7 @@ class Visualizer:
     ) -> None:
         """
         Plots all schedulers stacked on a single shared time axis.
-        Each entry in `runs` is (label, completed_processes, slice_history, boost_times).
+        Each entry in `runs` is (label, completed_processes, slice_history, boosts).
         """
         if not runs:
             print("Visualizer: No simulation runs provided.")
@@ -401,14 +397,14 @@ class Visualizer:
             start + dur
             for _, procs, _, _ in runs
             for p in procs
-            for start, dur in p.execution_intervals
+            for start, dur in p.slices
         ]
         if not all_ends:
             print("Visualizer: No execution intervals to plot.")
             return
 
         all_pids = sorted({p.pid for _, procs, _, _ in runs for p in procs})
-        palette = ["#2563EB", "#B45309", "#047857", "#DC2626", "#7C3AED", "#0F766E"]
+        palette = ["tab:blue", "tab:orange", "tab:green", "tab:red", "tab:purple", "tab:cyan"]
         pid_to_color = {pid: palette[i % len(palette)] for i, pid in enumerate(all_pids)}
         max_time = max(all_ends)
 
@@ -423,7 +419,7 @@ class Visualizer:
         axes_list = [axes] if n == 1 else list(axes)
 
         has_boosts = False
-        for ax, (label, procs, slice_history, boost_times) in zip(axes_list, runs):
+        for ax, (label, procs, slice_history, boosts) in zip(axes_list, runs):
             if slice_history is not None:
                 slices: list[tuple[float, float, int, Optional[int]]] = sorted(
                     ((start, dur, pid, tier) for pid, start, dur, tier in slice_history),
@@ -434,7 +430,7 @@ class Visualizer:
                     (
                         (start, dur, p.pid, None)
                         for p in procs
-                        for start, dur in p.execution_intervals
+                        for start, dur in p.slices
                     ),
                     key=lambda s: s[0],
                 )
@@ -472,18 +468,18 @@ class Visualizer:
                         zorder=3,
                     )
 
-            valid_boosts = [bt for bt in (boost_times or []) if 0.0 <= bt <= max_time + 1e-9]
+            valid_boosts = [bt for bt in (boosts or []) if 0.0 <= bt <= max_time + 1e-9]
             if valid_boosts:
                 has_boosts = True
             for bt in valid_boosts:
-                ax.axvline(bt, color="#1F2937", linestyle="--", linewidth=1.6, zorder=4)
+                ax.axvline(bt, color="black", linestyle="--", linewidth=1.6, zorder=4)
                 ax.text(
                     bt,
                     0.68,
                     f"Boost t={bt:g}",
                     ha="center",
                     va="bottom",
-                    color="#1F2937",
+                    color="black",
                     fontsize=8,
                     fontweight="bold",
                     zorder=5,
@@ -514,7 +510,7 @@ class Visualizer:
         if has_boosts:
             handles.append(
                 Line2D(
-                    [0], [0], color="#1F2937", linestyle="--", linewidth=1.6, label="Priority Boost"
+                    [0], [0], color="black", linestyle="--", linewidth=1.6, label="Priority Boost"
                 )
             )
 

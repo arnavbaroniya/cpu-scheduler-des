@@ -24,11 +24,11 @@ class BaseScheduler(ABC):
     def is_preemptive(self) -> bool:
         # override to True for schedulers that can interrupt a running process
         return False
-    
+
     def should_preempt(self, running_process: Process, new_process: Process, current_time: float) -> bool:
         # decides if a newly arrived process should interrupt
         return False
-    
+
     def get_time_slice(self, process: Process) -> Optional[float]:
         # max time the process can run before yielding; None means run to completion
         return None
@@ -45,7 +45,7 @@ class BaseScheduler(ABC):
         # called right after a run slice ends, before any demotion or cleanup happens
         pass
 
-    def get_boost_interval(self) -> Optional[float]:
+    def get_boost_every(self) -> Optional[float]:
         # how often to trigger a priority boost (for MLFQ) (None will disable this)
         return None
 

@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Optional
 
-
 class ProcessState(Enum):
     NEW = auto()
     READY = auto()
@@ -18,72 +17,71 @@ class EventType(Enum):
     IO_COMPLETION = auto()
     PRIORITY_BOOST = auto()
 
-
 @dataclass
 class Process:
 
     # invariant specs
     pid : int
-    arrival_time : float
-    burst_time : float
+    arr_time : float
+    burst : float
     priority : int = 0
 
     # dynamic simulation state
     state : ProcessState = field(default = ProcessState.NEW)
-    remaining_time : float = field(init = False)
-    generation : int = 0                                          # 
+    rem_time : float = field(init = False)
+    gen : int = 0                                          # 
 
     # I/O Tracking
     total_io_time : float = 0.0
     io_start_time : Optional[float] = None
 
     # preemptive and scheduling bookkeeping.
-    last_dispatch_time: Optional[float] = None
+    last_run: Optional[float] = None
 
     # visual history for the gantt chart.
-    execution_intervals: list[tuple[float, float]] = field(default_factory=list)
+    slices: list[tuple[float, float]] = field(default_factory=list)
 
-    # evaluation timestamps.
+    # evaluation times.
     start_time : Optional[float] = None
-    completion_time : Optional[float] = None
+    finishTime : Optional[float] = None
 
     def __post_init__(self) -> None:
-        self.remaining_time = self.burst_time
+        self.rem_time = self.burst
 
     # evaluation metrics.
 
     @property
-    def turnaround_time(self) -> Optional[float]:
-        if self.completion_time is None:
+    def tat(self) -> Optional[float]:
+        if self.finishTime is None:
             return None
 
-        return (self.completion_time - self.arrival_time)
+        return (self.finishTime - self.arr_time)
 
     @property
-    def waiting_time(self) -> Optional[float]:
-        if self.completion_time is None:
+    def wait_time(self) -> Optional[float]:
+        if self.finishTime is None:
             return None
 
-        return (self.turnaround_time - self.burst_time - self.total_io_time)
+        return (self.tat - self.burst - self.total_io_time)
 
     @property
-    def response_time(self) -> Optional[float]:
+    def rt(self) -> Optional[float]:
         if self.start_time is None:
             return None
 
-        return (self.start_time - self.arrival_time)
+        return (self.start_time - self.arr_time)
 
     @property
-    def normalized_turnaround_time(self) -> Optional[float]:
-        if self.turnaround_time is None or self.burst_time == 0:
+    def ntat(self) -> Optional[float]:
+        if self.tat is None or self.burst == 0:
             return None
-        return (self.turnaround_time / self.burst_time)
+        return (self.tat / self.burst)
 
 
 @dataclass(order=True)
 class Event:
-    timestamp : float
+    time : float
     event_id : int
     event_type : EventType = field(compare=False)
     process: Optional[Process] = field(compare=False, default=None)
-    generation : int = field(compare=False, default=0)
+    gen : int = field(compare=False, default=0)

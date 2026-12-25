@@ -6,7 +6,7 @@ from typing import Optional
 class RoundRobinScheduler(BaseScheduler):
     def __init__(self, quantum : float = 2.0) -> None:
         if quantum <= 0:
-            raise ValueError("Time Quantum for Round Robin must be strictly positive.")
+            raise ValueError("time quantum for Round Robin must be strictly positive.")
         
         self.quantum = quantum
         self.ready_queue : deque[Process] = deque()
