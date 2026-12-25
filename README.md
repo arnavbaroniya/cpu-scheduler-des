@@ -93,63 +93,14 @@ Instead of ticking forward one unit at a time, `SimulationEngine` jumps between 
 
 ## Other workloads to try
 
-The default dataset keeps the CPU busy the whole time, so if you want to check idle gaps, convoy effect, or deeper MLFQ demotion, paste one of these over the config block in `benchmark.py`:
+## Other workloads to try
 
-```python
-# idle gaps between jobs
-SELECTED_SCHEDULERS = ["fcfs", "rr", "srtf", "mlfq"]
-SHOW_PROCESS_TABLES = True
-
-RR_QUANTUM = 2.0
-MLFQ_QUANTA = [2.0, 4.0, 8.0]
-MLFQ_BOOST_INTERVAL: float | None = 15.0
-
-BASE_DATASET = [
-    Process(pid=1, arr_time=0.0, burst=3.0),
-    Process(pid=2, arr_time=7.0, burst=4.0),
-    Process(pid=3, arr_time=9.0, burst=2.0),
-    Process(pid=4, arr_time=18.0, burst=3.0),
-]
-```
-
-```python
-# convoy effect (long job arrives first, MLFQ boosts off)
-SELECTED_SCHEDULERS = ["fcfs", "rr", "srtf", "mlfq"]
-SHOW_PROCESS_TABLES = True
-
-RR_QUANTUM = 2.0
-MLFQ_QUANTA = [2.0, 4.0, 8.0]
-MLFQ_BOOST_INTERVAL: float | None = None
-
-BASE_DATASET = [
-    Process(pid=1, arr_time=0.0, burst=20.0),
-    Process(pid=2, arr_time=1.0, burst=2.0),
-    Process(pid=3, arr_time=2.0, burst=1.0),
-    Process(pid=4, arr_time=3.0, burst=2.0),
-]
-```
-
-```python
-# MLFQ demotion down to Q2 followed by a boost at t=11
-SELECTED_SCHEDULERS = ["fcfs", "rr", "srtf", "mlfq"]
-SHOW_PROCESS_TABLES = False
-
-RR_QUANTUM = 2.0
-MLFQ_QUANTA = [2.0, 4.0, 8.0]
-MLFQ_BOOST_INTERVAL: float | None = 11.0
-
-BASE_DATASET = [
-    Process(pid=1, arr_time=0.0, burst=20.0),
-    Process(pid=2, arr_time=6.0, burst=3.0),
-    Process(pid=3, arr_time=8.0, burst=3.0),
-    Process(pid=4, arr_time=10.0, burst=3.0),
-    Process(pid=5, arr_time=14.0, burst=2.0),
-]
-```
+See [`SAMPLE_TESTS.md`](SAMPLE_TESTS.md) for copy-paste presets covering idle gaps, convoy effect, MLFQ starvation and boosts, simultaneous arrivals, and a 2-level MLFQ setup.
 
 ## Layout
 
 ```text
+SAMPLE_TESTS.md       # extra copy-paste workloads and what each one checks
 benchmark.py          # config, metrics table, and runner
 src/
   models.py           # Process and Event dataclasses, enums, metric properties
