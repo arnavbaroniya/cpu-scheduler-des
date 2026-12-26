@@ -1,10 +1,10 @@
 # cpu-scheduler-des
 
-A discrete-event CPU scheduling simulator written in pure Python. It runs FCFS, Round Robin, SRTF, and MLFQ against the same set of jobs, prints a comparison table, and draws ASCII timelines right in the terminal. I originally used matplotlib for the Gantt charts, then dropped it for ASCII so the whole thing runs on the standard library with nothing to install.
+A discrete-event CPU scheduling simulator written purely in Python. It runs FCFS, Round Robin, SRTF, and MLFQ against the same set of jobs, prints a comparison table, and draws ASCII timelines right in the terminal. This runs entirely on Python's standard library so there are no external requirements.
 
 ## Running it
 
-Needs Python 3.10+ (uses `match`/`case` and `| None` type syntax). No external packages.
+Needs Python 3.10+. Also, no external packages required.
 
 ```bash
 git clone https://github.com/scrambleddEggs/cpu-scheduler-des.git
@@ -85,27 +85,26 @@ Process Intervals:
 
 Instead of ticking forward one unit at a time, `SimulationEngine` jumps between events (`ARRIVAL`, `BURST_END`, `QUANTUM_EXPIRED`, `PRIORITY_BOOST`) stored in a `heapq` min-heap.
 
-- When a preemption or priority boost invalidates a queued event, the engine increments a `gen` counter on that process rather than scanning the heap to delete it. Stale events get skipped when they pop.
+- When a preemption or priority boost invalidates a queued event, the engine increments a `gen` counter on that process rather than scanning the heap to delete it. We skip stale events when they pop.
 - Every scheduler subclasses `BaseScheduler`, which exposes optional hooks (`on_slice_end`, `on_process_run`, `on_process_complete`, `get_boost_every`, `boost_all`) so the engine itself stays free of algorithm-specific branches.
-- `FCFSScheduler` and `RoundRobinScheduler` use `deque`. `SRTFScheduler` uses a min-heap keyed on `(rem_time, arr_time, pid, process)`.
+- `FCFSScheduler` and `RoundRobinScheduler` use a `deque` data type. `SRTFScheduler` uses a min-heap on `(rem_time, arr_time, pid, process)`.
 - `MlfqScheduler` keeps per-process queue level and remaining allotment in a separate `MlfqMetadata` dict so `Process` stays generic. Arriving jobs in a strictly higher queue preempt the running job, and periodic boosts move active jobs back to Q0 with fresh allotments.
-- `visualizer.py` drops zero-length slices, fills gaps with `IDLE` blocks, and scales box widths so the timeline stays readable in a terminal.
 
-## Other workloads to try
+## Other workloads to try!
 
-See [`SAMPLE_TESTS.md`](SAMPLE_TESTS.md) for copy-paste presets covering idle gaps, convoy effect, MLFQ starvation and boosts, simultaneous arrivals, and a 2-level MLFQ setup.
+See [`SAMPLE_TESTS.md`](SAMPLE_TESTS.md) for copy-paste preset test cases covering idle gaps, 'convoy' effect, and MLFQ starvation and boosts.
 
 ## Layout
 
 ```text
-SAMPLE_TESTS.md       # extra copy-paste workloads and what each one checks
+SAMPLE_TESTS.md       # extra copy-paste workloads along with what each one checks
 benchmark.py          # config, metrics table, and runner
 src/
   models.py           # Process and Event dataclasses, enums, metric properties
   engine.py           # discrete-event simulation loop
   visualizer.py       # ASCII Gantt charts, interval lists, and metrics table
   schedulers/
-    base.py           # BaseScheduler ABC and lifecycle hooks
+    base.py           # BaseScheduler ABC
     fcfs.py           # First-Come, First-Served
     rr.py             # Round Robin
     srtf.py           # Shortest Remaining Time First
